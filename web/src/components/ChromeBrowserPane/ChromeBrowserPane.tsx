@@ -28,6 +28,7 @@ import {
   stopReasonForClose,
   WS_CLOSE_WRONG_REPLICA,
   type ChromeBrowserClientMessage,
+  type ChromeBrowserProfile,
   type ChromeBrowserState,
   type ChromeBrowserStopReason,
 } from "./chromeBrowserProtocol";
@@ -49,6 +50,20 @@ const STATUS_TEXT: Record<Exclude<Status, "live">, string> = {
   refused: "You don't have access to this session's Chrome browser.",
   unsupported: "This session's host needs an update to show its Chrome browser.",
 };
+
+/** What the pane shows instead of the page while the Chrome profile can't open it. */
+function profileText(profile: ChromeBrowserProfile): string | null {
+  switch (profile.status) {
+    case "needs_setup":
+      return "This browser needs to be signed in to open this page.";
+    case "setting_up":
+      return profile.message ?? "Browser setup is running on this session's host.";
+    case "setup_failed":
+      return profile.message ?? "Browser setup didn't finish.";
+    default:
+      return null;
+  }
+}
 
 const TOOLBAR_BUTTON =
   "flex size-6 items-center justify-center rounded text-foreground hover:bg-muted disabled:pointer-events-none disabled:opacity-40";
@@ -82,6 +97,7 @@ export function ChromeBrowserPane({
   const [browser, setBrowser] = useState<ChromeBrowserState | null>(null);
   const [viewOnly, setViewOnly] = useState(readOnly);
   const [notice, setNotice] = useState<string | null>(null);
+  const [profile, setProfile] = useState<ChromeBrowserProfile>({ status: "ready" });
   const [address, setAddress] = useState("");
   const [pageSize, setPageSize] = useState({ width: 0, height: 0 });
   const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
@@ -153,6 +169,7 @@ export function ChromeBrowserPane({
       socketRef.current = socket;
       drawnSequenceRef.current = 0;
       let ready = false;
+      setProfile({ status: "ready" });
 
       socket.addEventListener("message", (event) => {
         if (typeof event.data !== "string") {
@@ -170,6 +187,8 @@ export function ChromeBrowserPane({
         } else if (message.type === "state") {
           setBrowser(message.state);
           if (!addressEditingRef.current) setAddress(message.state.url);
+        } else if (message.type === "profile") {
+          setProfile(message.profile);
         } else {
           setNotice(message.message);
         }
@@ -358,6 +377,7 @@ export function ChromeBrowserPane({
   };
 
   const drawn = fitPage(pageSize, stageSize);
+  const profileMessage = status === "live" ? profileText(profile) : null;
   const tabs = browser?.tabs ?? [];
 
   return (
@@ -474,6 +494,11 @@ export function ChromeBrowserPane({
               : undefined
           }
         />
+        {profileMessage !== null && (
+          <div className="absolute inset-0 flex items-center justify-center bg-muted px-6 text-center text-muted-foreground text-sm">
+            <p role="status">{profileMessage}</p>
+          </div>
+        )}
         {status !== "live" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center text-muted-foreground text-sm">
             <p role="status">{STATUS_TEXT[status]}</p>
