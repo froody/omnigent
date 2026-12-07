@@ -1044,6 +1044,8 @@ interface WorkspacePanelProps {
   showTasksTab?: boolean;
   /** Whether the server offers a live view of a browser on the session's host. */
   showChromeBrowser?: boolean;
+  /** Whether that offer is still loading; a restored Chrome browser tab waits for it. */
+  chromeBrowserPending?: boolean;
   /** Whether Browser soft tabs are available — hidden without a browser bridge. */
   showBrowserTab: boolean;
   /** Reveal the workspace when a global shortcut opens a tab. */
@@ -1235,6 +1237,7 @@ function WorkspacePanelImpl({
   showGithubTab,
   showTasksTab = false,
   showChromeBrowser = false,
+  chromeBrowserPending = false,
   showBrowserTab,
   onReveal,
   onHide,
@@ -1843,7 +1846,7 @@ function WorkspacePanelImpl({
   useEffect(() => {
     if (
       ((rightRailTab === "browser" && browsers.selected === null) ||
-        (rightRailTab === "chrome-browser" && !chromeBrowserTabShown) ||
+        (rightRailTab === "chrome-browser" && !chromeBrowserTabShown && !chromeBrowserPending) ||
         (rightRailTab === "sidechat" && sideChats.selected === null) ||
         // A saved space tab waits for the session's spaces before it counts as gone.
         (rightRailTab === "space" && spaceRail.selected === null && !spaceRail.loading)) &&
@@ -1856,6 +1859,7 @@ function WorkspacePanelImpl({
     rightRailTab,
     browsers.selected,
     chromeBrowserTabShown,
+    chromeBrowserPending,
     sideChats.selected,
     spaceRail.selected,
     spaceRail.loading,
@@ -2699,6 +2703,7 @@ function WorkspacePanelImpl({
             ) : scopeView === "chrome-browser" ? (
               <RenderErrorBoundary name="Chrome browser" resetKey={conversationId}>
                 <ChromeBrowserPane
+                  key={conversationId}
                   conversationId={conversationId}
                   readOnly={!isOwnerLevel(permissionLevel)}
                   active={open && !inert}

@@ -283,6 +283,7 @@ function renderWorkspace(
     showFilesPanel?: boolean;
     showBrowserTab?: boolean;
     showChromeBrowser?: boolean;
+    chromeBrowserPending?: boolean;
     openTerminals?: string[];
     selectedTerminalKey?: string | null;
     maximized?: boolean;
@@ -360,6 +361,7 @@ function renderWorkspace(
           showGithubTab={overrides.showGithubTab ?? false}
           showBrowserTab={overrides.showBrowserTab ?? false}
           showChromeBrowser={overrides.showChromeBrowser}
+          chromeBrowserPending={overrides.chromeBrowserPending}
           onReveal={onReveal}
           onHide={overrides.withHide === false ? undefined : onHide}
           changedCount={overrides.changedCount ?? 0}
@@ -1470,6 +1472,20 @@ describe('WorkspacePanel "+" new-tab menu', () => {
     );
     expect(screen.queryByTestId("chrome-browser-pane-stub")).toBeNull();
     expect(onRightRailTabChange).toHaveBeenCalledWith("files");
+  });
+
+  it("keeps the restored Chrome browser tab while the server's offer loads", async () => {
+    writeSessionWorkspaceState("conv_ws", { chromeBrowserOpen: true });
+    const { onRightRailTabChange, rerender } = renderWorkspace({
+      showChromeBrowser: false,
+      chromeBrowserPending: true,
+      rightRailTab: "chrome-browser",
+    });
+
+    rerender({ showChromeBrowser: true, chromeBrowserPending: false });
+
+    expect(await screen.findByTestId("chrome-browser-pane-stub")).toBeInTheDocument();
+    expect(onRightRailTabChange).not.toHaveBeenCalled();
   });
 
   it("offers non-owners no Chrome browser entry or tab", async () => {
