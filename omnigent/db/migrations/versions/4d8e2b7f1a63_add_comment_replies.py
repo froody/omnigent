@@ -3,7 +3,8 @@
 Revision ID: 4d8e2b7f1a63
 Revises: 2f989bb985f7
 
-Deploy schema before reply writers. Running older processes ignore this additive
+Deploy schema before reply writers, then enable them with
+OMNIGENT_FEATURES=comment_replies. Running older processes ignore this additive
 table, but this revision is the binary rollback floor: older binaries refuse
 unknown revisions at startup (omnigent.db.utils). Stop reply writers and downgrade
 schema to 2f989bb985f7 with this build before starting an older binary. Downgrade
